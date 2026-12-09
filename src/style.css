@@ -583,7 +583,16 @@ main { flex: 1; }
 .report-table-heading { background: #f8f6f0; color: #90887d; font-size: 8px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
 .report-row { min-height: 57px; border-top: 1px solid #f0ece5; color: #817b71; font-size: 10px; transition: background .18s; }
 .report-row:hover { background: #fbfaf6; }
-.report-row > strong { color: #514b43; font-size: 10px; font-weight: 500; }
+.report-row.is-peak { background: #fbf8f2; }
+.report-date { width: 47px; min-height: 43px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-right: 1px solid #eee9e1; line-height: 1; }
+.report-date > span { color: #938b7f; font-size: 7px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; }
+.report-date > strong { color: #514b43; font-family: var(--serif); font-size: 14px; font-weight: 500; }
+.report-date > small { color: #a79f93; font-size: 6px; }
+.report-date.is-month > strong { color: #52654e; font-family: inherit; font-size: 9px; font-weight: 700; letter-spacing: .3px; }
+.report-row.is-peak .report-date { border-color: #e8d8ca; }
+.report-row.is-peak .report-date > span { color: #a76e54; }
+.report-count { width: 25px; height: 25px; display: grid; place-items: center; justify-self: center; border-radius: 50%; background: #eef2ea; color: #52654e; font-size: 9px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.report-count-books { border-radius: 3px; background: #f7efe7; color: #a27458; }
 .report-revenue { display: flex; flex-direction: column; gap: 5px; }
 .report-revenue > strong { color: #4b5748; font-size: 10px; }
 .report-revenue-track { height: 4px; overflow: hidden; border-radius: 3px; background: #edf0e9; }
@@ -789,7 +798,10 @@ main { flex: 1; }
   .report-table-heading, .report-row { grid-template-columns: minmax(90px, 1fr) 37px 38px minmax(83px, .8fr); gap: 5px; padding: 9px 8px; }
   .report-table-heading { font-size: 7px; }
   .report-row { font-size: 9px; }
-  .report-row > strong, .report-revenue > strong { font-size: 9px; }
+  .report-date { width: 42px; min-height: 40px; }
+  .report-date > strong { font-size: 13px; }
+  .report-count { width: 22px; height: 22px; font-size: 8px; }
+  .report-revenue > strong { font-size: 9px; }
 }
 
 @media print {

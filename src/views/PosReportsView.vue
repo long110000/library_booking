@@ -54,11 +54,28 @@ function formatChartValue(price) {
 }
 
 function formatPeriod(value) {
-  const date = new Date(value.length === 7 ? `${value}-01T00:00:00` : `${value}T00:00:00`)
+  const date = getPeriodDate(value)
   return new Intl.DateTimeFormat('en', value.length === 7
     ? { month: 'long', year: 'numeric' }
     : { month: 'short', day: 'numeric', year: 'numeric' },
   ).format(date)
+}
+
+function getPeriodDate(value) {
+  return new Date(value.length === 7 ? `${value}-01T00:00:00` : `${value}T00:00:00`)
+}
+
+function formatPeriodMonth(value) {
+  return new Intl.DateTimeFormat('en', { month: 'short' }).format(getPeriodDate(value))
+}
+
+function formatPeriodMark(value) {
+  const date = getPeriodDate(value)
+  return value.length === 7 ? date.getFullYear() : String(date.getDate()).padStart(2, '0')
+}
+
+function formatPeriodYear(value) {
+  return getPeriodDate(value).getFullYear()
 }
 
 function formatChartPeriod(value) {
@@ -166,10 +183,19 @@ function formatChartPeriod(value) {
         </div>
         <div v-if="rows.length" class="report-table">
           <div class="report-table-heading"><span>{{ period === 'daily' ? 'Date' : 'Month' }}</span><span>Sales</span><span>Books</span><span>Revenue</span></div>
-          <article v-for="row in rows" :key="row.period" class="report-row">
-            <strong>{{ formatPeriod(row.period) }}</strong>
-            <span>{{ row.sales }}</span>
-            <span>{{ row.unitsSold }}</span>
+          <article
+            v-for="row in rows"
+            :key="row.period"
+            class="report-row"
+            :class="{ 'is-peak': chartPeakPeriods.has(row.period) }"
+          >
+            <time class="report-date" :class="{ 'is-month': period === 'monthly' }" :datetime="row.period" :aria-label="formatPeriod(row.period)">
+              <span>{{ formatPeriodMonth(row.period) }}</span>
+              <strong>{{ formatPeriodMark(row.period) }}</strong>
+              <small v-if="period === 'daily'">{{ formatPeriodYear(row.period) }}</small>
+            </time>
+            <span class="report-count">{{ row.sales }}</span>
+            <span class="report-count report-count-books">{{ row.unitsSold }}</span>
             <div class="report-revenue">
               <strong>{{ formatPrice(row.revenue) }}</strong>
               <div class="report-revenue-track"><i :style="{ width: `${Math.max(3, row.revenue / maxRevenue * 100)}%` }"></i></div>

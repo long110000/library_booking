@@ -10,7 +10,9 @@ const errorMessage = ref('')
 let requestNumber = 0
 
 const rows = computed(() => report.value ? report.value.rows : [])
+const chartRows = computed(() => rows.value.slice(0, 7).reverse())
 const maxRevenue = computed(() => Math.max(1, ...rows.value.map((row) => row.revenue)))
+const chartMaxRevenue = computed(() => Math.max(1, ...chartRows.value.map((row) => row.revenue)))
 const averageSale = computed(() => report.value && report.value.sales
   ? report.value.revenue / report.value.sales
   : 0)
@@ -43,6 +45,14 @@ function formatPeriod(value) {
     : { month: 'short', day: 'numeric', year: 'numeric' },
   ).format(date)
 }
+
+function formatChartPeriod(value) {
+  const date = new Date(value.length === 7 ? `${value}-01T00:00:00` : `${value}T00:00:00`)
+  return new Intl.DateTimeFormat('en', value.length === 7
+    ? { month: 'short' }
+    : { month: 'short', day: 'numeric' },
+  ).format(date)
+}
 </script>
 
 <template>
@@ -63,8 +73,12 @@ function formatPeriod(value) {
     </div>
 
     <div class="reports-toolbar">
-      <div><p class="eyebrow">SALES OVERVIEW</p><h2>{{ period === 'daily' ? 'Daily report' : 'Monthly report' }}</h2></div>
-      <div class="reports-period-switch" aria-label="Report time period">
+      <div class="reports-toolbar-copy">
+        <p class="eyebrow">SALES OVERVIEW</p>
+        <h2>{{ period === 'daily' ? 'Daily report' : 'Monthly report' }}</h2>
+        <p>Every good day at the counter, in one clear view.</p>
+      </div>
+      <div class="reports-period-switch" role="group" aria-label="Report time period">
         <button :class="{ selected: period === 'daily' }" :aria-pressed="period === 'daily'" @click="period = 'daily'">Daily · 30 days</button>
         <button :class="{ selected: period === 'monthly' }" :aria-pressed="period === 'monthly'" @click="period = 'monthly'">Monthly · 12 months</button>
       </div>
@@ -73,10 +87,45 @@ function formatPeriod(value) {
     <div v-if="isLoading" class="pos-no-results">Loading sales report…</div>
     <template v-else-if="report">
       <section class="reports-summary" aria-label="Sales totals">
-        <article><span>Total revenue</span><strong>{{ formatPrice(report.revenue) }}</strong><small>Before fees and expenses</small></article>
-        <article><span>Completed sales</span><strong>{{ report.sales }}</strong><small>{{ period === 'daily' ? 'Last 30 days' : 'Last 12 months' }}</small></article>
-        <article><span>Books sold</span><strong>{{ report.unitsSold }}</strong><small>Across completed sales</small></article>
-        <article><span>Average sale</span><strong>{{ formatPrice(averageSale) }}</strong><small>Revenue per sale</small></article>
+        <article class="report-stat report-stat-featured">
+          <div class="report-stat-label"><span>Total revenue</span><span class="report-stat-index">01</span></div>
+          <strong>{{ formatPrice(report.revenue) }}</strong>
+          <small>Before fees and expenses</small>
+        </article>
+        <article class="report-stat">
+          <div class="report-stat-label"><span>Completed sales</span><span class="report-stat-index">02</span></div>
+          <strong>{{ report.sales }}</strong>
+          <small>{{ period === 'daily' ? 'Last 30 days' : 'Last 12 months' }}</small>
+        </article>
+        <article class="report-stat">
+          <div class="report-stat-label"><span>Books sold</span><span class="report-stat-index">03</span></div>
+          <strong>{{ report.unitsSold }}</strong>
+          <small>Across completed sales</small>
+        </article>
+        <article class="report-stat">
+          <div class="report-stat-label"><span>Average sale</span><span class="report-stat-index">04</span></div>
+          <strong>{{ formatPrice(averageSale) }}</strong>
+          <small>Revenue per sale</small>
+        </article>
+      </section>
+
+      <section v-if="chartRows.length" class="reports-chart" aria-label="Revenue trend">
+        <div class="reports-chart-heading">
+          <div><p class="eyebrow">THE RHYTHM OF SALES</p><h2>Revenue over time</h2></div>
+          <span>UP TO 7 {{ period === 'daily' ? 'DAYS' : 'MONTHS' }}</span>
+        </div>
+        <div
+          class="reports-chart-bars"
+          role="img"
+          :aria-label="`Revenue across ${chartRows.length} active ${period === 'daily' ? 'days' : 'months'}.`"
+        >
+          <div v-for="row in chartRows" :key="row.period" class="reports-chart-column">
+            <div class="reports-chart-track">
+              <i :style="{ height: `${Math.max(8, row.revenue / chartMaxRevenue * 100)}%` }"></i>
+            </div>
+            <span>{{ formatChartPeriod(row.period) }}</span>
+          </div>
+        </div>
       </section>
 
       <section class="reports-breakdown" aria-label="Sales by period">

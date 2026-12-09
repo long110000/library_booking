@@ -1,12 +1,14 @@
 # Bookstore
 
-A responsive library-space booking app built with Vue 3, Vue Router, and Vite. Browse bookable study rooms, reading spots, and creative spaces; filter by type or search; reserve a date and time; and manage reservations on the bookings page. Reservations are saved in the browser's local storage.
+A small, responsive bookstore storefront built with Vue 3, Vue Router, and Vite. Browse a curated selection of books, search titles and authors, filter by genre, sort by price, and manage a shopping bag saved in browser local storage.
 
 ## Pages
 
-- **Discover spaces** (`/`) — browse, filter, search, favorite, and book library spaces.
-- **My bookings** (`/bookings`) — review or cancel saved reservations.
-- **About the library** (`/about`) — learn about the library and its visitor information.
+- **Shop books** (`/`) — browse, search, filter, and sort the book collection.
+- **Your bag** (`/basket`) — update quantities, remove books, and see shipping and order totals.
+- **Our story** (`/about`) — learn about the bookshop.
+
+Checkout is a local demo and does not collect payment details or submit a real order.
 
 ## Run locally
 

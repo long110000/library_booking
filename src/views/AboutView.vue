@@ -1,34 +1,40 @@
-<script setup>
-import { RouterLink } from 'vue-router'
-</script>
-
 <template>
-  <div class="page-content inner-page about-page">
+  <div class="about-page">
     <section class="about-hero">
-      <div class="about-copy">
-        <p class="eyebrow"><span class="eyebrow-spark">✳</span> A LIBRARY FOR EVERY KIND OF CURIOUS</p>
-        <h1>More than books.<br /><em>A place to belong.</em></h1>
-        <p>Bookstore is your neighborhood’s shared living room for learning, making, and finding a little room to think.</p>
-        <RouterLink class="primary-button" to="/">Come find your spot <span>↗</span></RouterLink>
+      <div>
+        <p class="eyebrow"><span>✳</span> A LITTLE ABOUT THIS BOOKSHOP</p>
+        <h1>Books make the<br /><em>world feel wider.</em></h1>
+        <p>We’re an independent little bookshop for readers who like a thoughtful recommendation, a cover worth keeping, and the feeling of finding exactly the right story.</p>
+        <RouterLink class="dark-button" to="/">Meet the books <span>→</span></RouterLink>
       </div>
-      <div class="about-photo">
-        <img src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1200&q=85" alt="A welcoming library filled with books and natural light" />
-        <span class="photo-caption">A little more room for everyone.</span>
-        <span class="photo-doodle">✳</span>
+      <div class="about-illustration" aria-label="Illustration of books on a shelf">
+        <span class="about-flower">✳</span>
+        <div class="shelf-book shelf-book-one"><span>stories<br />to keep</span></div>
+        <div class="shelf-book shelf-book-two"><span>the slow<br />good days</span></div>
+        <div class="shelf-book shelf-book-three"><span>somewhere<br />wonderful</span></div>
+        <div class="shelf-board"></div>
+        <span class="about-sun">☼</span>
       </div>
     </section>
 
     <section class="about-values">
-      <div class="value-intro"><p class="eyebrow">OUR KIND OF PLACE</p><h2>Come as you are.<br /><em>Leave a little bigger.</em></h2></div>
-      <article class="value-card"><span>01</span><div class="value-icon">☼</div><h3>Room for everyone</h3><p>Quiet corners, shared tables, accessible spaces, and a warm welcome for every neighbor.</p></article>
-      <article class="value-card"><span>02</span><div class="value-icon">✳</div><h3>Made for making</h3><p>Learn a new thing, try an old idea, or borrow the tools to make something all your own.</p></article>
-      <article class="value-card"><span>03</span><div class="value-icon">♡</div><h3>Better together</h3><p>Find your people, share what you know, and feel at home in a place that belongs to us all.</p></article>
+      <div class="values-intro">
+        <p class="eyebrow">WHAT WE BELIEVE</p>
+        <h2>A good bookshop<br />is a little bit <em>magic.</em></h2>
+      </div>
+      <article><span>01</span><div>♡</div><h3>Picked by people</h3><p>Every title earns its place on our shelf. No endless scroll, just books we’re genuinely excited to hand you.</p></article>
+      <article><span>02</span><div>✳</div><h3>Room for every story</h3><p>New voices, old favorites, big ideas, gentle reads. There’s no one right way to be a reader.</p></article>
+      <article><span>03</span><div>☼</div><h3>Good things take time</h3><p>Take your time choosing. Take your book home. Let a sentence stay with you for a while.</p></article>
     </section>
 
-    <section class="visit-banner">
-      <div><p class="eyebrow">YOUR NEIGHBORHOOD LIBRARY</p><h2>There’s a place for you here.</h2><p>Drop in, stay awhile, and see what you discover.</p></div>
-      <div class="visit-hours"><span>OPEN EVERY DAY</span><strong>8 AM <i>—</i> 9 PM</strong><small>Weekend hours may vary</small></div>
-      <RouterLink to="/">Explore the spaces <span>↗</span></RouterLink>
+    <section class="about-quote">
+      <span>“</span>
+      <blockquote>Somewhere, something incredible is waiting to be known.</blockquote>
+      <cite>— Carl Sagan</cite>
     </section>
   </div>
 </template>
+
+<script setup>
+import { RouterLink } from 'vue-router'
+</script>

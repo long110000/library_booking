@@ -3,6 +3,7 @@ import ShopView from './views/ShopView.vue'
 import BasketView from './views/BasketView.vue'
 import BookDetailView from './views/BookDetailView.vue'
 import AboutView from './views/AboutView.vue'
+import PosView from './views/PosView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -11,6 +12,7 @@ const router = createRouter({
     { path: '/basket', name: 'basket', component: BasketView, meta: { title: 'Your bag' } },
     { path: '/books/:id', name: 'book', component: BookDetailView, meta: { title: 'Book details' } },
     { path: '/about', name: 'about', component: AboutView, meta: { title: 'Our story' } },
+    { path: '/pos', name: 'pos', component: PosView, meta: { title: 'Point of sale' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   scrollBehavior() {

@@ -1,0 +1,197 @@
+<script setup>
+import { computed, ref } from 'vue'
+import { books } from '../books'
+import {
+  addToRegister,
+  clearRegisterCart,
+  recordSale,
+  registerCart,
+  registerSales,
+  removeFromRegister,
+  setRegisterQuantity,
+} from '../posStore'
+
+const demoTaxRate = 0.08
+const search = ref('')
+const category = ref('All books')
+const paymentMethod = ref('cash')
+const cashReceived = ref(0)
+const completedSale = ref(null)
+const categories = ['All books', ...new Set(books.map((book) => book.genre))]
+
+const filteredBooks = computed(() => {
+  const query = search.value.trim().toLowerCase()
+  return books.filter((book) => {
+    const matchesCategory = category.value === 'All books' || book.genre === category.value
+    const matchesSearch = !query || `${book.title} ${book.author} ${book.genre}`.toLowerCase().includes(query)
+    return matchesCategory && matchesSearch
+  })
+})
+
+const saleItems = computed(() => registerCart.value.map((item) => ({
+  ...item,
+  book: books.find((book) => book.id === item.id),
+})))
+const subtotal = computed(() => Number(saleItems.value.reduce((sum, item) => sum + item.book.price * item.quantity, 0).toFixed(2)))
+const tax = computed(() => Number((subtotal.value * demoTaxRate).toFixed(2)))
+const total = computed(() => Number((subtotal.value + tax.value).toFixed(2)))
+const changeDue = computed(() => Number(Math.max(0, Number(cashReceived.value || 0) - total.value).toFixed(2)))
+const cashIsEnough = computed(() => paymentMethod.value !== 'cash' || Number(cashReceived.value || 0) >= total.value)
+const canCompleteSale = computed(() => saleItems.value.length > 0 && cashIsEnough.value)
+const recentSales = computed(() => registerSales.value.slice(0, 5))
+
+function formatPrice(price) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price)
+}
+
+function formatSaleDate(value) {
+  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value))
+}
+
+function completeSale() {
+  if (!canCompleteSale.value) return
+
+  completedSale.value = recordSale({
+    items: saleItems.value,
+    subtotal: subtotal.value,
+    tax: tax.value,
+    total: total.value,
+    paymentMethod: paymentMethod.value,
+    cashReceived: paymentMethod.value === 'cash' ? Number(cashReceived.value) : total.value,
+    change: paymentMethod.value === 'cash' ? changeDue.value : 0,
+  })
+  clearRegisterCart()
+  cashReceived.value = 0
+}
+
+function startNewSale() {
+  completedSale.value = null
+  paymentMethod.value = 'cash'
+}
+</script>
+
+<template>
+  <div class="pos-page">
+    <header class="pos-page-header">
+      <div>
+        <p class="eyebrow"><span>✳</span> STAFF REGISTER</p>
+        <h1>Point of <em>sale.</em></h1>
+        <p>Ring up a good read and send someone on their way.</p>
+      </div>
+      <div class="register-status"><i></i><span>Register open</span><strong>DEMO MODE</strong></div>
+    </header>
+
+    <div v-if="completedSale" class="pos-sale-complete" role="status">
+      <div class="sale-check">✓</div>
+      <div class="sale-confirm-copy">
+        <p class="eyebrow">SALE COMPLETE · {{ completedSale.id }}</p>
+        <h2>Thanks for a good day at the bookshop.</h2>
+        <p>{{ formatSaleDate(completedSale.createdAt) }} <span>·</span> {{ completedSale.paymentMethod === 'cash' ? 'Cash' : 'Card (demo)' }} <span>·</span> Total {{ formatPrice(completedSale.total) }}</p>
+        <p v-if="completedSale.paymentMethod === 'cash'">Cash {{ formatPrice(completedSale.cashReceived) }} <span>·</span> Change {{ formatPrice(completedSale.change) }}</p>
+      </div>
+      <button class="new-sale-button" @click="startNewSale">Start a new sale <span>→</span></button>
+    </div>
+
+    <div class="pos-layout">
+      <section class="pos-catalog" aria-label="Book catalog for point of sale">
+        <div class="pos-catalog-heading">
+          <div><p class="eyebrow">THE SHELVES</p><h2>Choose books</h2></div>
+          <span>{{ filteredBooks.length }} titles</span>
+        </div>
+        <label class="pos-search">
+          <span aria-hidden="true">⌕</span>
+          <input v-model="search" type="search" placeholder="Search title, author, genre..." aria-label="Search POS books" />
+        </label>
+        <div class="pos-categories" aria-label="Filter POS books by genre">
+          <button v-for="item in categories" :key="item" :class="{ selected: category === item }" @click="category = item">{{ item }}</button>
+        </div>
+        <div v-if="filteredBooks.length" class="pos-product-grid">
+          <article v-for="book in filteredBooks" :key="book.id" class="pos-product">
+            <div class="pos-product-cover">
+              <div class="book-cover pos-mini-cover" :class="book.cover" role="img" :aria-label="`${book.title} book cover`">
+                <span class="cover-ornament">✳</span><span class="cover-title">{{ book.coverLabel }}</span>
+                <span class="cover-author">{{ book.author }}</span><span class="cover-publisher">BOOKSTORE EDITIONS</span>
+              </div>
+            </div>
+            <div class="pos-product-info">
+              <span>{{ book.genre }}</span>
+              <h3>{{ book.title }}</h3>
+              <p>{{ book.author }}</p>
+              <div><strong>{{ formatPrice(book.price) }}</strong><button :aria-label="`Add ${book.title} to sale`" @click="addToRegister(book)">Add <span>＋</span></button></div>
+            </div>
+          </article>
+        </div>
+        <div v-else class="pos-no-results">No matching titles. Try another search.</div>
+      </section>
+
+      <aside class="pos-checkout" aria-label="Current sale">
+        <div class="pos-checkout-header">
+          <div><p class="eyebrow">AT THE COUNTER</p><h2>Current sale</h2></div>
+          <span class="pos-item-count">{{ registerCart.reduce((sum, item) => sum + item.quantity, 0) }} items</span>
+        </div>
+
+        <div v-if="saleItems.length" class="pos-line-items">
+          <article v-for="item in saleItems" :key="item.id" class="pos-line-item">
+            <div class="book-cover pos-line-cover" :class="item.book.cover" role="img" :aria-label="`${item.book.title} book cover`">
+              <span class="cover-ornament">✳</span><span class="cover-title">{{ item.book.coverLabel }}</span>
+              <span class="cover-author">{{ item.book.author }}</span><span class="cover-publisher">BOOKSTORE EDITIONS</span>
+            </div>
+            <div class="pos-line-copy">
+              <h3>{{ item.book.title }}</h3>
+              <p>{{ formatPrice(item.book.price) }} each</p>
+              <div class="pos-quantity">
+                <button :aria-label="`Remove one ${item.book.title}`" :disabled="item.quantity <= 1" @click="setRegisterQuantity(item.id, item.quantity - 1)">−</button>
+                <span>{{ item.quantity }}</span>
+                <button :aria-label="`Add one ${item.book.title}`" @click="setRegisterQuantity(item.id, item.quantity + 1)">＋</button>
+              </div>
+            </div>
+            <div class="pos-line-total">
+              <strong>{{ formatPrice(item.book.price * item.quantity) }}</strong>
+              <button :aria-label="`Remove ${item.book.title} from sale`" @click="removeFromRegister(item.id)">×</button>
+            </div>
+          </article>
+        </div>
+        <div v-else class="pos-empty-sale">
+          <span>♧</span><strong>Ready when you are.</strong><p>Add a book from the shelves to begin a sale.</p>
+        </div>
+
+        <div class="pos-totals">
+          <div><span>Subtotal</span><strong>{{ formatPrice(subtotal) }}</strong></div>
+          <div><span>Demo tax (8%)</span><strong>{{ formatPrice(tax) }}</strong></div>
+          <div class="pos-grand-total"><span>Total due</span><strong>{{ formatPrice(total) }}</strong></div>
+        </div>
+
+        <fieldset class="pos-payment">
+          <legend>Payment method</legend>
+          <div>
+            <button type="button" :class="{ selected: paymentMethod === 'cash' }" :aria-pressed="paymentMethod === 'cash'" @click="paymentMethod = 'cash'">Cash <span>▤</span></button>
+            <button type="button" :class="{ selected: paymentMethod === 'card' }" :aria-pressed="paymentMethod === 'card'" @click="paymentMethod = 'card'">Card <span>▰</span></button>
+          </div>
+        </fieldset>
+
+        <label v-if="paymentMethod === 'cash'" class="cash-received">Cash received
+          <span><i>$</i><input v-model.number="cashReceived" type="number" min="0" step="0.01" :aria-label="`Cash received, total due ${formatPrice(total)}`" /></span>
+        </label>
+        <div v-if="paymentMethod === 'cash' && cashReceived >= total && total > 0" class="change-due">Change due <strong>{{ formatPrice(changeDue) }}</strong></div>
+        <p v-if="paymentMethod === 'cash' && cashReceived > 0 && !cashIsEnough" class="cash-short">Still needed: {{ formatPrice(total - cashReceived) }}</p>
+
+        <button class="complete-sale-button" :disabled="!canCompleteSale" @click="completeSale">
+          {{ paymentMethod === 'card' ? 'Complete card sale' : 'Complete cash sale' }} <span>→</span>
+        </button>
+        <p class="pos-demo-note">Demo register only — no real payment is processed.</p>
+      </aside>
+    </div>
+
+    <section v-if="recentSales.length" class="pos-recent-sales">
+      <div class="pos-recent-heading"><div><p class="eyebrow">TODAY AT THE COUNTER</p><h2>Recent sales</h2></div><span>{{ recentSales.length }} saved locally</span></div>
+      <div class="pos-sales-list">
+        <article v-for="sale in recentSales" :key="sale.id" class="pos-sale-row">
+          <span class="sale-receipt-icon">▤</span>
+          <div><strong>{{ sale.id }}</strong><span>{{ formatSaleDate(sale.createdAt) }} · {{ sale.items.reduce((sum, item) => sum + item.quantity, 0) }} items</span></div>
+          <span class="sale-payment">{{ sale.paymentMethod === 'cash' ? 'Cash' : 'Card' }}</span>
+          <strong class="sale-total">{{ formatPrice(sale.total) }}</strong>
+        </article>
+      </div>
+    </section>
+  </div>
+</template>

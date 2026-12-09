@@ -1,9 +1,10 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { books } from '../books'
+import { computed, onMounted, ref } from 'vue'
 import {
   addToRegister,
+  books,
   clearRegisterCart,
+  loadPosData,
   recordSale,
   registerCart,
   registerSales,
@@ -17,11 +18,14 @@ const category = ref('All books')
 const paymentMethod = ref('cash')
 const cashReceived = ref(0)
 const completedSale = ref(null)
-const categories = ['All books', ...new Set(books.map((book) => book.genre))]
+const isLoading = ref(true)
+const checkoutPending = ref(false)
+const posError = ref('')
+const categories = computed(() => ['All books', ...new Set(books.value.map((book) => book.genre))])
 
 const filteredBooks = computed(() => {
   const query = search.value.trim().toLowerCase()
-  return books.filter((book) => {
+  return books.value.filter((book) => {
     const matchesCategory = category.value === 'All books' || book.genre === category.value
     const matchesSearch = !query || `${book.title} ${book.author} ${book.genre}`.toLowerCase().includes(query)
     return matchesCategory && matchesSearch
@@ -30,15 +34,29 @@ const filteredBooks = computed(() => {
 
 const saleItems = computed(() => registerCart.value.map((item) => ({
   ...item,
-  book: books.find((book) => book.id === item.id),
+  book: books.value.find((book) => book.id === item.id),
 })))
 const subtotal = computed(() => Number(saleItems.value.reduce((sum, item) => sum + item.book.price * item.quantity, 0).toFixed(2)))
 const tax = computed(() => Number((subtotal.value * demoTaxRate).toFixed(2)))
 const total = computed(() => Number((subtotal.value + tax.value).toFixed(2)))
 const changeDue = computed(() => Number(Math.max(0, Number(cashReceived.value || 0) - total.value).toFixed(2)))
 const cashIsEnough = computed(() => paymentMethod.value !== 'cash' || Number(cashReceived.value || 0) >= total.value)
-const canCompleteSale = computed(() => saleItems.value.length > 0 && cashIsEnough.value)
+const canCompleteSale = computed(() => !isLoading.value && !checkoutPending.value && saleItems.value.length > 0 && cashIsEnough.value)
 const recentSales = computed(() => registerSales.value.slice(0, 5))
+
+async function loadRegister() {
+  isLoading.value = true
+  posError.value = ''
+  try {
+    await loadPosData()
+  } catch (error) {
+    posError.value = `Unable to connect to the POS database: ${error.message}`
+  } finally {
+    isLoading.value = false
+  }
+}
+
+onMounted(loadRegister)
 
 function formatPrice(price) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price)
@@ -48,20 +66,24 @@ function formatSaleDate(value) {
   return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value))
 }
 
-function completeSale() {
+async function completeSale() {
   if (!canCompleteSale.value) return
 
-  completedSale.value = recordSale({
-    items: saleItems.value,
-    subtotal: subtotal.value,
-    tax: tax.value,
-    total: total.value,
-    paymentMethod: paymentMethod.value,
-    cashReceived: paymentMethod.value === 'cash' ? Number(cashReceived.value) : total.value,
-    change: paymentMethod.value === 'cash' ? changeDue.value : 0,
-  })
-  clearRegisterCart()
-  cashReceived.value = 0
+  checkoutPending.value = true
+  posError.value = ''
+  try {
+    completedSale.value = await recordSale({
+      items: saleItems.value,
+      paymentMethod: paymentMethod.value,
+      cashReceived: paymentMethod.value === 'cash' ? Number(cashReceived.value) : total.value,
+    })
+    clearRegisterCart()
+    cashReceived.value = 0
+  } catch (error) {
+    posError.value = `Unable to save the sale to the POS database: ${error.message}`
+  } finally {
+    checkoutPending.value = false
+  }
 }
 
 function startNewSale() {
@@ -78,8 +100,12 @@ function startNewSale() {
         <h1>Point of <em>sale.</em></h1>
         <p>Ring up a good read and send someone on their way.</p>
       </div>
-      <div class="register-status"><i></i><span>Register open</span><strong>DEMO MODE</strong></div>
+      <div class="register-status"><i></i><span>Register open</span><strong>SQLITE DATABASE</strong></div>
     </header>
+
+    <div v-if="posError" class="pos-error" role="alert">
+      <p>{{ posError }}</p><button @click="loadRegister">Retry</button>
+    </div>
 
     <div v-if="completedSale" class="pos-sale-complete" role="status">
       <div class="sale-check">✓</div>
@@ -105,7 +131,8 @@ function startNewSale() {
         <div class="pos-categories" aria-label="Filter POS books by genre">
           <button v-for="item in categories" :key="item" :class="{ selected: category === item }" @click="category = item">{{ item }}</button>
         </div>
-        <div v-if="filteredBooks.length" class="pos-product-grid">
+        <div v-if="isLoading" class="pos-no-results">Connecting to the POS database…</div>
+        <div v-else-if="filteredBooks.length" class="pos-product-grid">
           <article v-for="book in filteredBooks" :key="book.id" class="pos-product">
             <div class="pos-product-cover">
               <div class="book-cover pos-mini-cover" :class="book.cover" role="img" :aria-label="`${book.title} book cover`">
@@ -176,14 +203,14 @@ function startNewSale() {
         <p v-if="paymentMethod === 'cash' && cashReceived > 0 && !cashIsEnough" class="cash-short">Still needed: {{ formatPrice(total - cashReceived) }}</p>
 
         <button class="complete-sale-button" :disabled="!canCompleteSale" @click="completeSale">
-          {{ paymentMethod === 'card' ? 'Complete card sale' : 'Complete cash sale' }} <span>→</span>
+          {{ checkoutPending ? 'Saving sale…' : paymentMethod === 'card' ? 'Complete card sale' : 'Complete cash sale' }} <span>→</span>
         </button>
-        <p class="pos-demo-note">Demo register only — no real payment is processed.</p>
+        <p class="pos-demo-note">Payments are simulated; no real payment is processed.</p>
       </aside>
     </div>
 
     <section v-if="recentSales.length" class="pos-recent-sales">
-      <div class="pos-recent-heading"><div><p class="eyebrow">TODAY AT THE COUNTER</p><h2>Recent sales</h2></div><span>{{ recentSales.length }} saved locally</span></div>
+      <div class="pos-recent-heading"><div><p class="eyebrow">REGISTER HISTORY</p><h2>Recent sales</h2></div><span>{{ recentSales.length }} in POS database</span></div>
       <div class="pos-sales-list">
         <article v-for="sale in recentSales" :key="sale.id" class="pos-sale-row">
           <span class="sale-receipt-icon">▤</span>

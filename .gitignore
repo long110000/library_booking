@@ -11,6 +11,9 @@ node_modules
 dist
 dist-ssr
 *.local
+/data/pos.sqlite
+/data/pos.sqlite-shm
+/data/pos.sqlite-wal
 
 # Editor directories and files
 .vscode/*

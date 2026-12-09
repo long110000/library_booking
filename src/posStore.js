@@ -1,57 +1,32 @@
-import { ref, watch } from 'vue'
-import { books } from './books'
+import { ref } from 'vue'
 
-const cartStorageKey = 'bookstore-register-cart'
-const salesStorageKey = 'bookstore-register-sales'
-const bookIds = new Set(books.map((book) => book.id))
+export const books = ref([])
+export const registerCart = ref([])
+export const registerSales = ref([])
 
-function readRegisterCart() {
-  const saved = localStorage.getItem(cartStorageKey)
-  if (!saved) return []
+async function requestJson(path, options) {
+  const response = await fetch(path, options)
+  const payload = await response.json()
 
-  const parsed = JSON.parse(saved)
-  if (!Array.isArray(parsed) || parsed.some((item) =>
-    !item || typeof item !== 'object' || typeof item.id !== 'string' ||
-    !bookIds.has(item.id) || !Number.isInteger(item.quantity) || item.quantity < 1
-  )) {
-    throw new Error('Saved register cart data is invalid or references an unavailable book. Clear the bookstore-register-cart entry in local storage to continue.')
+  if (!response.ok) {
+    throw new Error(payload.error || `POS request failed with status ${response.status}.`)
   }
-  return parsed
+  return payload
 }
 
-function readSales() {
-  const saved = localStorage.getItem(salesStorageKey)
-  if (!saved) return []
+export async function loadPosData() {
+  const [catalog, sales] = await Promise.all([
+    requestJson('/api/pos/books'),
+    requestJson('/api/pos/sales'),
+  ])
 
-  const parsed = JSON.parse(saved)
-  if (!Array.isArray(parsed) || parsed.some((sale) =>
-    !sale || typeof sale !== 'object' || typeof sale.id !== 'string' ||
-    !Array.isArray(sale.items) || sale.items.some((item) =>
-      !item || typeof item.id !== 'string' || typeof item.title !== 'string' ||
-      typeof item.price !== 'number' || !Number.isInteger(item.quantity) || item.quantity < 1
-    ) || !Number.isFinite(sale.total) ||
-    typeof sale.createdAt !== 'string' || Number.isNaN(Date.parse(sale.createdAt)) ||
-    !['cash', 'card'].includes(sale.paymentMethod)
-  )) {
-    throw new Error('Saved register sales data is invalid. Clear the bookstore-register-sales entry in local storage to continue.')
+  if (!Array.isArray(catalog) || !Array.isArray(sales)) {
+    throw new Error('POS API returned invalid catalog or sales data.')
   }
-  return parsed
+
+  books.value = catalog
+  registerSales.value = sales
 }
-
-export const registerCart = ref(readRegisterCart())
-export const registerSales = ref(readSales())
-
-watch(
-  registerCart,
-  (items) => localStorage.setItem(cartStorageKey, JSON.stringify(items)),
-  { deep: true },
-)
-
-watch(
-  registerSales,
-  (items) => localStorage.setItem(salesStorageKey, JSON.stringify(items)),
-  { deep: true },
-)
 
 export function addToRegister(book) {
   const existing = registerCart.value.find((item) => item.id === book.id)
@@ -80,23 +55,16 @@ export function clearRegisterCart() {
   registerCart.value = []
 }
 
-export function recordSale({ items, subtotal, tax, total, paymentMethod, cashReceived, change }) {
-  const sale = {
-    id: `POS-${Date.now().toString(36).toUpperCase()}`,
-    createdAt: new Date().toISOString(),
-    items: items.map(({ book, quantity }) => ({
-      id: book.id,
-      title: book.title,
-      price: book.price,
-      quantity,
-    })),
-    subtotal,
-    tax,
-    total,
-    paymentMethod,
-    cashReceived,
-    change,
-  }
+export async function recordSale({ items, paymentMethod, cashReceived }) {
+  const sale = await requestJson('/api/pos/sales', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      items: items.map(({ book, quantity }) => ({ id: book.id, quantity })),
+      paymentMethod,
+      cashReceived,
+    }),
+  })
 
   registerSales.value = [sale, ...registerSales.value].slice(0, 20)
   return sale

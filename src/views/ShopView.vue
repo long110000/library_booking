@@ -25,8 +25,6 @@ const visibleBooks = computed(() => {
   return matches
 })
 
-const featuredBooks = books.filter((book) => book.featured)
-
 function addBook(book) {
   addToCart(book)
   toast.value = `${book.title} added to your bag`
@@ -107,8 +105,9 @@ function formatPrice(price) {
             <h3>{{ book.title }}</h3>
             <p class="book-author">by {{ book.author }}</p>
             <p class="book-note">{{ book.note }}</p>
-            <div class="book-buy-row">
-              <strong>{{ formatPrice(book.price) }}</strong>
+            <div class="book-buy-row"><strong>{{ formatPrice(book.price) }}</strong></div>
+            <div class="book-card-actions">
+              <RouterLink :to="{ name: 'book', params: { id: book.id } }">View book <span>↗</span></RouterLink>
               <button :aria-label="`Add ${book.title} to bag`" @click="addBook(book)">Add to bag <span>＋</span></button>
             </div>
           </div>

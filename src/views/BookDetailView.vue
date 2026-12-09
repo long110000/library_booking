@@ -1,11 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { addToCart } from '../cartStore'
 import { books } from '../books'
 import { addReaderReview, readerReviews } from '../reviewStore'
 
 const route = useRoute()
+const router = useRouter()
 const added = ref(false)
 const reviewError = ref('')
 const reviewSubmitted = ref(false)
@@ -35,6 +36,11 @@ function formatPrice(price) {
 function addBook() {
   addToCart(book.value)
   added.value = true
+}
+
+function buyNow() {
+  addToCart(book.value)
+  router.push({ name: 'basket' })
 }
 
 function submitReview() {
@@ -81,9 +87,12 @@ function submitReview() {
         <p class="detail-byline">Words by <strong>{{ book.author }}</strong></p>
         <p class="detail-description">{{ book.description }}</p>
         <div class="detail-price">{{ formatPrice(book.price) }} <span>Paperback · Ships with care</span></div>
-        <button class="detail-add-button" @click="addBook">
-          {{ added ? 'Added to your bag' : 'Add to your bag' }} <span>{{ added ? '✓' : '＋' }}</span>
-        </button>
+        <div class="detail-actions">
+          <button class="detail-add-button" @click="addBook">
+            {{ added ? 'Added to your bag' : 'Add to your bag' }} <span>{{ added ? '✓' : '＋' }}</span>
+          </button>
+          <button class="detail-buy-button" @click="buyNow">Buy now <span>→</span></button>
+        </div>
         <p v-if="added" class="detail-added-note" role="status">A good choice. Your book is waiting in <RouterLink to="/basket">your bag →</RouterLink></p>
         <div class="detail-perks">
           <span><i>✓</i> In stock and ready to ship</span>

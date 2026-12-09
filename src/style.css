@@ -177,9 +177,14 @@ main { flex: 1; }
 .detail-description { margin: 18px 0 17px; color: #777267; font-size: 10px; line-height: 1.9; }
 .detail-price { display: grid; gap: 4px; margin-bottom: 13px; color: #413d35; font-family: var(--serif); font-size: 23px; }
 .detail-price span { color: #90897f; font-family: 'DM Sans', 'Segoe UI', sans-serif; font-size: 8px; }
-.detail-add-button { width: 100%; min-height: 43px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border: 0; background: #455d49; color: #fffdf6; font-size: 10px; font-weight: 600; transition: background .2s; }
-.detail-add-button:hover { background: #334b39; }
-.detail-add-button span { font-size: 15px; }
+.detail-actions { display: grid; grid-template-columns: 1.15fr .85fr; gap: 8px; }
+.detail-add-button, .detail-buy-button { min-width: 0; min-height: 43px; display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 0 12px; font-size: 9px; font-weight: 600; transition: background .2s, border-color .2s; }
+.detail-add-button { border: 1px solid #455d49; background: #455d49; color: #fffdf6; }
+.detail-add-button:hover { border-color: #334b39; background: #334b39; }
+.detail-add-button span { font-size: 14px; }
+.detail-buy-button { border: 1px solid #cbd2c4; background: #fffefa; color: #496149; }
+.detail-buy-button:hover { border-color: #71856b; background: #edf1e8; }
+.detail-buy-button span { font-size: 13px; }
 .detail-added-note { margin: 8px 0 0; color: #64755b; font-size: 8px; }
 .detail-added-note a { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 .detail-perks { display: flex; flex-wrap: wrap; gap: 7px 14px; padding: 13px 0; border-bottom: 1px solid #e4dfd5; color: #818071; font-size: 7px; }

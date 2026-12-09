@@ -565,11 +565,17 @@ main { flex: 1; }
 .reports-chart-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .reports-chart-heading .eyebrow { margin-bottom: 4px; }
 .reports-chart-heading h2 { margin: 0; color: #3e3933; font-family: var(--serif); font-size: 18px; font-weight: 500; }
-.reports-chart-heading > span { padding: 6px 8px; border: 1px solid #e8e4d8; color: #8d877a; font-size: 7px; font-weight: 700; letter-spacing: .8px; }
+.reports-chart-meta { display: flex; align-items: center; gap: 8px; }
+.reports-chart-window { padding: 6px 8px; border: 1px solid #e8e4d8; color: #8d877a; font-size: 7px; font-weight: 700; letter-spacing: .8px; white-space: nowrap; }
+.reports-chart-peak { display: inline-flex; align-items: center; gap: 5px; color: #a76e54; font-size: 8px; white-space: nowrap; }
+.reports-chart-peak i { color: #c78765; font-size: 10px; font-style: normal; }
 .reports-chart-bars { min-height: 150px; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; align-items: stretch; gap: 12px; margin-top: 11px; padding: 4px 8px 0; border-bottom: 1px solid #eae5dd; background: repeating-linear-gradient(to top, transparent 0, transparent 36px, #f0ede6 37px, transparent 38px); }
 .reports-chart-column { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; color: #928b80; font-size: 8px; }
+.reports-chart-value { color: #827e72; font-size: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .reports-chart-track { width: min(28px, 100%); height: 112px; display: flex; align-items: flex-end; overflow: hidden; border-radius: 3px 3px 0 0; background: linear-gradient(to top, #f0f3eb, rgba(240,243,235,.25)); }
 .reports-chart-track i { width: 100%; min-height: 8px; display: block; border-radius: 3px 3px 0 0; background: linear-gradient(to top, #526b54, #91a181); box-shadow: 0 0 12px rgba(82,107,84,.12); }
+.reports-chart-column.is-peak .reports-chart-value { color: #a76e54; font-weight: 700; }
+.reports-chart-column.is-peak .reports-chart-track i { background: linear-gradient(to top, #b97558, #d7a07d); box-shadow: 0 0 12px rgba(185,117,88,.18); }
 .reports-breakdown { overflow: hidden; border: 1px solid #e9e4dc; border-radius: 3px; background: #fffefa; box-shadow: 0 5px 16px rgba(69,58,43,.035); }
 .reports-breakdown-heading { min-height: 75px; padding: 14px 18px; border-bottom: 1px solid #eee9e1; }
 .reports-breakdown-heading h2 { font-size: 19px; }
@@ -583,7 +589,7 @@ main { flex: 1; }
 .report-revenue-track { height: 4px; overflow: hidden; border-radius: 3px; background: #edf0e9; }
 .report-revenue-track i { height: 100%; display: block; border-radius: 3px; background: #7d9273; }
 .reports-empty { min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; color: #90887d; text-align: center; }
-.reports-empty > span { margin-bottom: 8px; color: #8d9a7d; font-size: 22px; }
+.reports-empty > span { width: 48px; height: 48px; display: grid; place-items: center; margin-bottom: 11px; border: 1px solid #e1e6d9; border-radius: 50%; background: #f3f5ee; color: #718067; font-size: 20px; }
 .reports-empty strong { color: #5d6758; font-family: var(--serif); font-size: 14px; font-weight: 500; }
 .reports-empty p { margin: 5px 0 0; color: #968e84; font-size: 8px; }
 
@@ -773,9 +779,13 @@ main { flex: 1; }
   .report-stat-label { font-size: 8px; }
   .reports-summary article > strong { font-size: 21px; }
   .reports-chart { padding: 14px 11px 11px; }
+  .reports-chart-heading { align-items: flex-start; flex-direction: column; }
+  .reports-chart-meta { width: 100%; justify-content: space-between; gap: 5px; }
+  .reports-chart-peak { font-size: 7px; }
   .reports-chart-bars { min-height: 132px; gap: 6px; padding-right: 3px; padding-left: 3px; }
   .reports-chart-track { height: 94px; width: min(23px, 100%); }
   .reports-chart-column { font-size: 7px; }
+  .reports-chart-value { font-size: 7px; }
   .report-table-heading, .report-row { grid-template-columns: minmax(90px, 1fr) 37px 38px minmax(83px, .8fr); gap: 5px; padding: 9px 8px; }
   .report-table-heading { font-size: 7px; }
   .report-row { font-size: 9px; }

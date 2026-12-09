@@ -13,6 +13,12 @@ const rows = computed(() => report.value ? report.value.rows : [])
 const chartRows = computed(() => rows.value.slice(0, 7).reverse())
 const maxRevenue = computed(() => Math.max(1, ...rows.value.map((row) => row.revenue)))
 const chartMaxRevenue = computed(() => Math.max(1, ...chartRows.value.map((row) => row.revenue)))
+const chartPeaks = computed(() => {
+  const peakRevenue = Math.max(0, ...chartRows.value.map((row) => row.revenue))
+  return chartRows.value.filter((row) => row.revenue === peakRevenue)
+})
+const chartPeak = computed(() => chartPeaks.value[0] || null)
+const chartPeakPeriods = computed(() => new Set(chartPeaks.value.map((row) => row.period)))
 const averageSale = computed(() => report.value && report.value.sales
   ? report.value.revenue / report.value.sales
   : 0)
@@ -36,6 +42,15 @@ watch(period, loadReport)
 
 function formatPrice(price) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price)
+}
+
+function formatChartValue(price) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(price)
 }
 
 function formatPeriod(value) {
@@ -112,14 +127,30 @@ function formatChartPeriod(value) {
       <section v-if="chartRows.length" class="reports-chart" aria-label="Revenue trend">
         <div class="reports-chart-heading">
           <div><p class="eyebrow">THE RHYTHM OF SALES</p><h2>Revenue over time</h2></div>
-          <span>UP TO 7 {{ period === 'daily' ? 'DAYS' : 'MONTHS' }}</span>
+          <div class="reports-chart-meta">
+            <span class="reports-chart-window">UP TO 7 {{ period === 'daily' ? 'DAYS' : 'MONTHS' }}</span>
+            <span v-if="chartPeak" class="reports-chart-peak">
+              <i aria-hidden="true">✦</i>
+              Peak ·
+              <template v-if="chartPeaks.length > 1">{{ chartPeaks.length }} tied periods</template>
+              <template v-else>{{ formatChartPeriod(chartPeak.period) }}</template>
+              · {{ formatPrice(chartPeak.revenue) }}
+            </span>
+          </div>
         </div>
         <div
           class="reports-chart-bars"
           role="img"
           :aria-label="`Revenue across ${chartRows.length} active ${period === 'daily' ? 'days' : 'months'}.`"
         >
-          <div v-for="row in chartRows" :key="row.period" class="reports-chart-column">
+          <div
+            v-for="row in chartRows"
+            :key="row.period"
+            class="reports-chart-column"
+            :class="{ 'is-peak': chartPeakPeriods.has(row.period) }"
+            :title="`${formatPeriod(row.period)} · ${formatPrice(row.revenue)}`"
+          >
+            <span class="reports-chart-value">{{ formatChartValue(row.revenue) }}</span>
             <div class="reports-chart-track">
               <i :style="{ height: `${Math.max(8, row.revenue / chartMaxRevenue * 100)}%` }"></i>
             </div>

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import PosNavigation from '../components/PosNavigation.vue'
 import {
   addToRegister,
   books,
@@ -18,6 +19,8 @@ const category = ref('All books')
 const paymentMethod = ref('cash')
 const cashReceived = ref(0)
 const completedSale = ref(null)
+const barcodeInput = ref('')
+const scanMessage = ref('')
 const isLoading = ref(true)
 const checkoutPending = ref(false)
 const posError = ref('')
@@ -48,6 +51,33 @@ function formatCount(count, singular) {
   return `${count} ${singular}${count === 1 ? '' : 's'}`
 }
 
+function quantityInSale(bookId) {
+  const item = registerCart.value.find((entry) => entry.id === bookId)
+  return item ? item.quantity : 0
+}
+
+function addBookToSale(book) {
+  if (!addToRegister(book)) {
+    scanMessage.value = book.stock < 1 ? `${book.title} is out of stock.` : `Only ${book.stock} copies of ${book.title} are in stock.`
+    return
+  }
+  scanMessage.value = `${book.title} added to the sale.`
+}
+
+function scanBarcode() {
+  const barcode = barcodeInput.value.trim().replace(/[\s-]/g, '').toUpperCase()
+  if (!barcode) return
+
+  const book = books.value.find((item) => item.barcode === barcode)
+  if (!book) {
+    scanMessage.value = `No product found for barcode ${barcodeInput.value.trim()}.`
+    return
+  }
+
+  addBookToSale(book)
+  if (book.stock > quantityInSale(book.id) - 1) barcodeInput.value = ''
+}
+
 async function loadRegister() {
   isLoading.value = true
   posError.value = ''
@@ -68,6 +98,10 @@ function formatPrice(price) {
 
 function formatSaleDate(value) {
   return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value))
+}
+
+function printReceipt() {
+  window.print()
 }
 
 async function completeSale() {
@@ -107,6 +141,8 @@ function startNewSale() {
       <div class="register-status"><i></i><span>Register open</span><strong>SQLITE DATABASE</strong></div>
     </header>
 
+    <PosNavigation />
+
     <div v-if="posError" class="pos-error" role="alert">
       <p>{{ posError }}</p><button @click="loadRegister">Retry</button>
     </div>
@@ -114,12 +150,24 @@ function startNewSale() {
     <div v-if="completedSale" class="pos-sale-complete" role="status">
       <div class="sale-check">✓</div>
       <div class="sale-confirm-copy">
+        <p class="receipt-brand">bookstore<span>.</span></p>
         <p class="eyebrow">SALE COMPLETE · {{ completedSale.id }}</p>
         <h2>Thanks for a good day at the bookshop.</h2>
         <p>{{ formatSaleDate(completedSale.createdAt) }} <span>·</span> {{ completedSale.paymentMethod === 'cash' ? 'Cash' : 'Card (demo)' }} <span>·</span> Total {{ formatPrice(completedSale.total) }}</p>
         <p v-if="completedSale.paymentMethod === 'cash'">Cash {{ formatPrice(completedSale.cashReceived) }} <span>·</span> Change {{ formatPrice(completedSale.change) }}</p>
+        <div class="receipt-detail-lines">
+          <div v-for="item in completedSale.items" :key="item.id">
+            <span>{{ item.title }} × {{ item.quantity }}</span><strong>{{ formatPrice(item.price * item.quantity) }}</strong>
+          </div>
+          <div><span>Subtotal</span><strong>{{ formatPrice(completedSale.subtotal) }}</strong></div>
+          <div><span>Tax</span><strong>{{ formatPrice(completedSale.tax) }}</strong></div>
+          <div class="receipt-detail-total"><span>Total</span><strong>{{ formatPrice(completedSale.total) }}</strong></div>
+        </div>
       </div>
-      <button class="new-sale-button" @click="startNewSale">Start a new sale <span>→</span></button>
+      <div class="receipt-actions">
+        <button class="print-receipt-button" @click="printReceipt">Print receipt</button>
+        <button class="new-sale-button" @click="startNewSale">Start a new sale <span>→</span></button>
+      </div>
     </div>
 
     <div class="pos-layout">
@@ -132,6 +180,11 @@ function startNewSale() {
           <span aria-hidden="true">⌕</span>
           <input v-model="search" type="search" placeholder="Search title, author, genre..." aria-label="Search POS books" />
         </label>
+        <form class="pos-barcode-form" @submit.prevent="scanBarcode">
+          <label for="pos-barcode">Scan barcode or ISBN</label>
+          <div><input id="pos-barcode" v-model="barcodeInput" type="text" autocomplete="off" placeholder="Scan, then press Enter" /><button type="submit">Add scan</button></div>
+        </form>
+        <p v-if="scanMessage" class="pos-scan-message" role="status">{{ scanMessage }}</p>
         <div class="pos-categories" aria-label="Filter POS books by genre">
           <button v-for="item in categories" :key="item" :class="{ selected: category === item }" @click="category = item">{{ item }}</button>
         </div>
@@ -148,7 +201,8 @@ function startNewSale() {
               <span>{{ book.genre }}</span>
               <h3>{{ book.title }}</h3>
               <p>{{ book.author }}</p>
-              <div><strong>{{ formatPrice(book.price) }}</strong><button :aria-label="`Add ${book.title} to sale`" @click="addToRegister(book)">Add <span>＋</span></button></div>
+              <p class="pos-stock-label" :class="{ 'out-of-stock': book.stock === 0 }">{{ book.stock === 0 ? 'Out of stock' : `${book.stock} in stock` }}</p>
+              <div><strong>{{ formatPrice(book.price) }}</strong><button :disabled="quantityInSale(book.id) >= book.stock" :aria-label="`Add ${book.title} to sale`" @click="addBookToSale(book)">{{ book.stock === 0 ? 'Unavailable' : quantityInSale(book.id) >= book.stock ? 'Max in sale' : 'Add' }} <span>＋</span></button></div>
             </div>
           </article>
         </div>
@@ -173,7 +227,7 @@ function startNewSale() {
               <div class="pos-quantity">
                 <button :aria-label="`Remove one ${item.book.title}`" :disabled="item.quantity <= 1" @click="setRegisterQuantity(item.id, item.quantity - 1)">−</button>
                 <span>{{ item.quantity }}</span>
-                <button :aria-label="`Add one ${item.book.title}`" @click="setRegisterQuantity(item.id, item.quantity + 1)">＋</button>
+                <button :aria-label="`Add one ${item.book.title}`" :disabled="item.quantity >= item.book.stock" @click="setRegisterQuantity(item.id, item.quantity + 1)">＋</button>
               </div>
             </div>
             <div class="pos-line-total">

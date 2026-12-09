@@ -26,7 +26,9 @@ database.exec(`
     genre TEXT NOT NULL,
     price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
     cover TEXT NOT NULL,
-    cover_label TEXT NOT NULL
+    cover_label TEXT NOT NULL,
+    barcode TEXT,
+    stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0)
   );
   CREATE TABLE IF NOT EXISTS pos_sales (
     id TEXT PRIMARY KEY,
@@ -50,16 +52,30 @@ database.exec(`
   CREATE INDEX IF NOT EXISTS pos_sales_created_at_idx ON pos_sales(created_at);
 `)
 
+function ensureColumn(table, column, definition) {
+  const columns = database.prepare(`PRAGMA table_info(${table})`).all()
+  if (!columns.some((entry) => entry.name === column)) {
+    database.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
+  }
+}
+
+ensureColumn('pos_books', 'barcode', 'TEXT')
+ensureColumn('pos_books', 'stock', 'INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0)')
+database.exec(`
+  CREATE UNIQUE INDEX IF NOT EXISTS pos_books_barcode_unique
+  ON pos_books(barcode)
+  WHERE barcode IS NOT NULL AND barcode <> '';
+`)
+
 const insertBook = database.prepare(`
-  INSERT INTO pos_books (id, title, author, genre, price_cents, cover, cover_label)
-  VALUES (?, ?, ?, ?, ?, ?, ?)
-  ON CONFLICT(id) DO UPDATE SET
-    title = excluded.title,
-    author = excluded.author,
-    genre = excluded.genre,
-    price_cents = excluded.price_cents,
-    cover = excluded.cover,
-    cover_label = excluded.cover_label
+  INSERT INTO pos_books (id, title, author, genre, price_cents, cover, cover_label, barcode, stock)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
+  ON CONFLICT(id) DO NOTHING
+`)
+const addMissingBarcode = database.prepare(`
+  UPDATE pos_books
+  SET barcode = ?
+  WHERE id = ? AND (barcode IS NULL OR barcode = '')
 `)
 
 for (const book of catalogBooks) {
@@ -71,7 +87,9 @@ for (const book of catalogBooks) {
     Math.round(book.price * 100),
     book.cover,
     book.coverLabel,
+    book.isbn,
   )
+  addMissingBarcode.run(book.isbn, book.id)
 }
 
 class HttpError extends Error {
@@ -130,8 +148,168 @@ function getRecentSales() {
   return sales.map((sale) => getSale(sale.id))
 }
 
+function getProduct(id) {
+  const book = database.prepare(`
+    SELECT id, title, author, genre, price_cents, cover, cover_label, barcode, stock
+    FROM pos_books
+    WHERE id = ?
+  `).get(id)
+
+  if (!book) return null
+  return {
+    id: book.id,
+    title: book.title,
+    author: book.author,
+    genre: book.genre,
+    price: toMoney(book.price_cents),
+    cover: book.cover,
+    coverLabel: book.cover_label,
+    barcode: book.barcode,
+    stock: book.stock,
+  }
+}
+
+function listProducts() {
+  return database.prepare('SELECT id FROM pos_books ORDER BY title COLLATE NOCASE')
+    .all().map(({ id }) => getProduct(id))
+}
+
+function validateProduct(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new HttpError(400, 'Product details are required.')
+  }
+
+  const title = typeof body.title === 'string' ? body.title.trim() : ''
+  const author = typeof body.author === 'string' ? body.author.trim() : ''
+  const genre = typeof body.genre === 'string' ? body.genre.trim() : ''
+  const barcodeText = typeof body.barcode === 'string' ? body.barcode.trim() : ''
+  const barcode = barcodeText.replace(/[\s-]/g, '').toUpperCase()
+
+  if (!title || title.length > 160) throw new HttpError(400, 'Title is required and must be 160 characters or fewer.')
+  if (!author || author.length > 120) throw new HttpError(400, 'Author is required and must be 120 characters or fewer.')
+  if (!genre || genre.length > 60) throw new HttpError(400, 'Genre is required and must be 60 characters or fewer.')
+  if (!/^[a-zA-Z0-9 -]{3,32}$/.test(barcodeText) || barcode.length < 3) {
+    throw new HttpError(400, 'Barcode/ISBN must be 3 to 32 letters or digits.')
+  }
+  if (typeof body.price !== 'number' || !Number.isFinite(body.price) || body.price <= 0 || body.price > 1000000) {
+    throw new HttpError(400, 'Price must be greater than $0 and no more than $1,000,000.')
+  }
+  if (!Number.isInteger(body.stock) || body.stock < 0 || body.stock > 1000000) {
+    throw new HttpError(400, 'Stock must be a whole number between 0 and 1,000,000.')
+  }
+
+  const covers = new Set(catalogBooks.map((book) => book.cover))
+  const cover = covers.has(body.cover) ? body.cover : 'cover-green'
+  const coverLabel = typeof body.coverLabel === 'string' && body.coverLabel.trim()
+    ? body.coverLabel.trim().slice(0, 100)
+    : title.toUpperCase()
+
+  return {
+    title,
+    author,
+    genre,
+    barcode,
+    priceCents: Math.round(body.price * 100),
+    stock: body.stock,
+    cover,
+    coverLabel,
+  }
+}
+
+function ensureUniqueBarcode(barcode, excludedId = '') {
+  const duplicate = database.prepare('SELECT id FROM pos_books WHERE barcode = ? AND id != ?').get(barcode, excludedId)
+  if (duplicate) throw new HttpError(409, 'That barcode/ISBN is already assigned to another product.')
+}
+
+function createProduct(body) {
+  const product = validateProduct(body)
+  ensureUniqueBarcode(product.barcode)
+
+  const id = `custom-${randomUUID()}`
+  database.prepare(`
+    INSERT INTO pos_books (id, title, author, genre, price_cents, cover, cover_label, barcode, stock)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    id,
+    product.title,
+    product.author,
+    product.genre,
+    product.priceCents,
+    product.cover,
+    product.coverLabel,
+    product.barcode,
+    product.stock,
+  )
+
+  return getProduct(id)
+}
+
+function updateProduct(id, body) {
+  const product = validateProduct(body)
+  if (!getProduct(id)) throw new HttpError(404, 'Product not found.')
+  ensureUniqueBarcode(product.barcode, id)
+
+  database.prepare(`
+    UPDATE pos_books
+    SET title = ?, author = ?, genre = ?, price_cents = ?, cover = ?,
+      cover_label = ?, barcode = ?, stock = ?
+    WHERE id = ?
+  `).run(
+    product.title,
+    product.author,
+    product.genre,
+    product.priceCents,
+    product.cover,
+    product.coverLabel,
+    product.barcode,
+    product.stock,
+    id,
+  )
+
+  return getProduct(id)
+}
+
+function getReports(period) {
+  const reportOptions = {
+    daily: {
+      groupBy: 'date(created_at)',
+      where: "date(created_at) >= date('now', '-29 days')",
+    },
+    monthly: {
+      groupBy: "strftime('%Y-%m', created_at)",
+      where: "strftime('%Y-%m', created_at) >= strftime('%Y-%m', 'now', '-11 months')",
+    },
+  }
+  const option = reportOptions[period]
+  if (!option) throw new HttpError(400, 'Report period must be daily or monthly.')
+
+  const rows = database.prepare(`
+    SELECT ${option.groupBy} AS period, COUNT(*) AS sale_count,
+      SUM(total_cents) AS revenue_cents, SUM(tax_cents) AS tax_cents,
+      SUM((SELECT SUM(quantity) FROM pos_sale_items WHERE sale_id = pos_sales.id)) AS units_sold
+    FROM pos_sales
+    WHERE ${option.where}
+    GROUP BY period
+    ORDER BY period DESC
+  `).all().map((row) => ({
+    period: row.period,
+    sales: row.sale_count,
+    revenue: toMoney(row.revenue_cents),
+    tax: toMoney(row.tax_cents),
+    unitsSold: row.units_sold,
+  }))
+
+  return {
+    period,
+    sales: rows.reduce((total, row) => total + row.sales, 0),
+    revenue: Number(rows.reduce((total, row) => total + row.revenue, 0).toFixed(2)),
+    unitsSold: rows.reduce((total, row) => total + row.unitsSold, 0),
+    rows,
+  }
+}
+
 function createSale(body) {
-  if (!body || typeof body !== 'object' || !Array.isArray(body.items) ||
+  if (!body || typeof body !== 'object' || Array.isArray(body) || !Array.isArray(body.items) ||
       body.items.length < 1 || body.items.length > 100) {
     throw new HttpError(400, 'Add at least one book to the sale.')
   }
@@ -140,43 +318,18 @@ function createSale(body) {
     throw new HttpError(400, 'Choose cash or card as the payment method.')
   }
 
-  const findBook = database.prepare('SELECT id, title, price_cents FROM pos_books WHERE id = ?')
   const itemIds = new Set()
-  const items = body.items.map((item) => {
+  for (const item of body.items) {
     if (!item || typeof item.id !== 'string' || !Number.isInteger(item.quantity) ||
         item.quantity < 1 || item.quantity > 1000 || itemIds.has(item.id)) {
       throw new HttpError(400, 'Sale items must have unique book IDs and quantities from 1 to 1000.')
     }
-
     itemIds.add(item.id)
-    const book = findBook.get(item.id)
-    if (!book) throw new HttpError(400, `Book "${item.id}" is not available in the POS catalog.`)
-    return { book, quantity: item.quantity }
-  })
-
-  const subtotalCents = items.reduce((sum, item) => sum + item.book.price_cents * item.quantity, 0)
-  const taxCents = Math.round(subtotalCents * taxRate)
-  const totalCents = subtotalCents + taxCents
-  let cashReceivedCents = totalCents
-
-  if (body.paymentMethod === 'cash') {
-    if (typeof body.cashReceived !== 'number' || !Number.isFinite(body.cashReceived) || body.cashReceived < 0) {
-      throw new HttpError(400, 'Enter a valid amount of cash received.')
-    }
-    cashReceivedCents = Math.round(body.cashReceived * 100)
-    if (cashReceivedCents < totalCents) throw new HttpError(400, 'Cash received is less than the amount due.')
   }
 
-  const sale = {
-    id: `POS-${new Date().toISOString().slice(0, 10).replaceAll('-', '')}-${randomUUID().slice(0, 8).toUpperCase()}`,
-    createdAt: new Date().toISOString(),
-    items,
-    subtotalCents,
-    taxCents,
-    totalCents,
-    paymentMethod: body.paymentMethod,
-    cashReceivedCents,
-    changeCents: cashReceivedCents - totalCents,
+  if (body.paymentMethod === 'cash' &&
+      (typeof body.cashReceived !== 'number' || !Number.isFinite(body.cashReceived) || body.cashReceived < 0)) {
+    throw new HttpError(400, 'Enter a valid amount of cash received.')
   }
 
   const insertSale = database.prepare(`
@@ -190,9 +343,54 @@ function createSale(body) {
     INSERT INTO pos_sale_items (sale_id, book_id, title, unit_price_cents, quantity)
     VALUES (?, ?, ?, ?, ?)
   `)
+  const decrementStock = database.prepare(`
+    UPDATE pos_books
+    SET stock = stock - ?
+    WHERE id = ? AND stock >= ?
+  `)
+  let saleId
 
   database.exec('BEGIN IMMEDIATE')
   try {
+    const findBook = database.prepare(`
+      SELECT id, title, price_cents, stock
+      FROM pos_books
+      WHERE id = ?
+    `)
+    const items = body.items.map((item) => {
+      const book = findBook.get(item.id)
+      if (!book) throw new HttpError(400, `Book "${item.id}" is not available in the POS catalog.`)
+      if (book.stock < item.quantity) {
+        throw new HttpError(409, `Not enough stock for "${book.title}". Only ${book.stock} remain.`)
+      }
+      return { book, quantity: item.quantity }
+    })
+
+    const subtotalCents = items.reduce((sum, item) => sum + item.book.price_cents * item.quantity, 0)
+    const taxCents = Math.round(subtotalCents * taxRate)
+    const totalCents = subtotalCents + taxCents
+    const cashReceivedCents = body.paymentMethod === 'cash'
+      ? Math.round(body.cashReceived * 100)
+      : totalCents
+    if (!Number.isSafeInteger(cashReceivedCents)) {
+      throw new HttpError(400, 'Cash received amount is too large.')
+    }
+    if (cashReceivedCents < totalCents) throw new HttpError(400, 'Cash received is less than the amount due.')
+
+    const now = new Date()
+    const sale = {
+      id: `POS-${now.toISOString().slice(0, 10).replaceAll('-', '')}-${randomUUID().slice(0, 8).toUpperCase()}`,
+      createdAt: now.toISOString(),
+      items,
+      subtotalCents,
+      taxCents,
+      totalCents,
+      paymentMethod: body.paymentMethod,
+      cashReceivedCents,
+      changeCents: cashReceivedCents - totalCents,
+    }
+    saleId = sale.id
+
     insertSale.run(
       sale.id,
       sale.createdAt,
@@ -205,6 +403,10 @@ function createSale(body) {
     )
     for (const item of sale.items) {
       insertItem.run(sale.id, item.book.id, item.book.title, item.book.price_cents, item.quantity)
+      const result = decrementStock.run(item.quantity, item.book.id, item.quantity)
+      if (result.changes !== 1) {
+        throw new HttpError(409, `Stock changed while selling "${item.book.title}". Refresh inventory and try again.`)
+      }
     }
     database.exec('COMMIT')
   } catch (error) {
@@ -212,7 +414,7 @@ function createSale(body) {
     throw error
   }
 
-  return getSale(sale.id)
+  return getSale(saleId)
 }
 
 function sendJson(response, status, value) {
@@ -241,25 +443,35 @@ async function handleRequest(request, response) {
   const { pathname } = new URL(request.url, 'http://localhost')
 
   if (request.method === 'GET' && pathname === '/api/pos/books') {
-    const books = database.prepare(`
-      SELECT id, title, author, genre, price_cents, cover, cover_label
-      FROM pos_books
-      ORDER BY title
-    `).all().map((book) => ({
-      id: book.id,
-      title: book.title,
-      author: book.author,
-      genre: book.genre,
-      price: toMoney(book.price_cents),
-      cover: book.cover,
-      coverLabel: book.cover_label,
-    }))
-    sendJson(response, 200, books)
+    sendJson(response, 200, listProducts())
+    return
+  }
+
+  if (request.method === 'POST' && pathname === '/api/pos/books') {
+    sendJson(response, 201, createProduct(await readJson(request)))
+    return
+  }
+
+  const productMatch = pathname.match(/^\/api\/pos\/books\/([^/]+)$/)
+  if (request.method === 'PUT' && productMatch) {
+    let id
+    try {
+      id = decodeURIComponent(productMatch[1])
+    } catch {
+      throw new HttpError(400, 'Product ID is invalid.')
+    }
+    sendJson(response, 200, updateProduct(id, await readJson(request)))
     return
   }
 
   if (request.method === 'GET' && pathname === '/api/pos/sales') {
     sendJson(response, 200, getRecentSales())
+    return
+  }
+
+  if (request.method === 'GET' && pathname === '/api/pos/reports') {
+    const { searchParams } = new URL(request.url, 'http://localhost')
+    sendJson(response, 200, getReports(searchParams.get('period')))
     return
   }
 

@@ -18,7 +18,7 @@ const cartCount = computed(() => cart.value.reduce((sum, item) => sum + item.qua
       <nav class="store-nav" aria-label="Main navigation">
         <RouterLink to="/" :class="{ active: route.name === 'shop' }">Shop books</RouterLink>
         <RouterLink to="/about" :class="{ active: route.name === 'about' }">Our story</RouterLink>
-        <RouterLink to="/pos" :class="{ active: route.name === 'pos' }" aria-label="Point of sale">POS</RouterLink>
+        <RouterLink to="/pos" :class="{ active: route.path.startsWith('/pos') }" aria-label="Point of sale">POS</RouterLink>
       </nav>
       <RouterLink class="cart-link" to="/basket" aria-label="Shopping bag">
         <span class="bag-icon" aria-hidden="true">♧</span>

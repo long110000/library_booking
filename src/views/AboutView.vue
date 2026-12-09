@@ -8,7 +8,7 @@ import { RouterLink } from 'vue-router'
       <div class="about-copy">
         <p class="eyebrow"><span class="eyebrow-spark">✳</span> A LIBRARY FOR EVERY KIND OF CURIOUS</p>
         <h1>More than books.<br /><em>A place to belong.</em></h1>
-        <p>Gather is your neighborhood’s shared living room for learning, making, and finding a little room to think.</p>
+        <p>Bookstore is your neighborhood’s shared living room for learning, making, and finding a little room to think.</p>
         <RouterLink class="primary-button" to="/">Come find your spot <span>↗</span></RouterLink>
       </div>
       <div class="about-photo">

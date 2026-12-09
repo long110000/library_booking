@@ -1,4 +1,4 @@
-# Gather Library
+# Bookstore
 
 A responsive library-space booking app built with Vue 3, Vue Router, and Vite. Browse bookable study rooms, reading spots, and creative spaces; filter by type or search; reserve a date and time; and manage reservations on the bookings page. Reservations are saved in the browser's local storage.
 

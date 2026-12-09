@@ -10,9 +10,9 @@ const bookingCount = computed(() => bookings.value.length)
 <template>
   <div class="app-shell">
     <aside class="sidebar">
-      <RouterLink class="brand" to="/" aria-label="Gather home">
-        <span class="brand-mark">g.</span>
-        <span>gather<span class="brand-period">.</span></span>
+      <RouterLink class="brand" to="/" aria-label="Bookstore home">
+        <span class="brand-mark">b.</span>
+        <span>bookstore<span class="brand-period">.</span></span>
       </RouterLink>
 
       <div class="sidebar-label">YOUR LIBRARY</div>
@@ -59,7 +59,7 @@ const bookingCount = computed(() => bookings.value.length)
       <RouterView />
       <footer class="site-footer">
         <span>Made for curious minds.</span>
-        <span>Gather Library <span class="footer-dot">·</span> Open daily, 8am–9pm</span>
+        <span>Bookstore <span class="footer-dot">·</span> Open daily, 8am–9pm</span>
       </footer>
     </main>
   </div>

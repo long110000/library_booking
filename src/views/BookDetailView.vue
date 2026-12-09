@@ -1,15 +1,32 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { addToCart } from '../cartStore'
 import { books } from '../books'
+import { addReaderReview, readerReviews } from '../reviewStore'
 
 const route = useRoute()
 const added = ref(false)
+const reviewError = ref('')
+const reviewSubmitted = ref(false)
+const reviewForm = ref({ name: '', rating: 5, title: '', text: '' })
 const book = computed(() => books.find((item) => item.id === route.params.id))
 const relatedBooks = computed(() => books
   .filter((item) => item.id !== book.value?.id && item.genre === book.value?.genre)
   .slice(0, 3))
+const bookReviews = computed(() => book.value
+  ? [
+      ...(readerReviews.value[book.value.id] ?? []),
+      ...(book.value.reviews ?? []).map((review) => ({ ...review, sample: true })),
+    ]
+  : [])
+
+watch(() => route.params.id, () => {
+  added.value = false
+  reviewError.value = ''
+  reviewSubmitted.value = false
+  reviewForm.value = { name: '', rating: 5, title: '', text: '' }
+})
 
 function formatPrice(price) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price)
@@ -18,6 +35,25 @@ function formatPrice(price) {
 function addBook() {
   addToCart(book.value)
   added.value = true
+}
+
+function submitReview() {
+  const review = {
+    name: reviewForm.value.name.trim(),
+    title: reviewForm.value.title.trim(),
+    text: reviewForm.value.text.trim(),
+    rating: reviewForm.value.rating,
+  }
+
+  if (!review.name || !review.title || review.text.length < 10) {
+    reviewError.value = 'Add your name, a short title, and at least 10 characters for your review.'
+    return
+  }
+
+  addReaderReview(book.value.id, review)
+  reviewForm.value = { name: '', rating: 5, title: '', text: '' }
+  reviewError.value = ''
+  reviewSubmitted.value = true
 }
 </script>
 
@@ -59,6 +95,55 @@ function addBook() {
           <div><span>ISBN</span><strong>{{ book.isbn }}</strong></div>
           <div><span>GENRE</span><strong>{{ book.genre }}</strong></div>
         </div>
+      </div>
+    </section>
+
+    <section class="reader-reviews" aria-labelledby="reader-reviews-heading">
+      <div class="reviews-heading">
+        <div>
+          <p class="eyebrow">A FEW WORDS FROM READERS</p>
+          <h2 id="reader-reviews-heading">Reader <em>reviews.</em></h2>
+        </div>
+        <div class="reviews-count"><strong>★ {{ book.rating }}</strong><span>{{ bookReviews.length }} reader notes</span></div>
+      </div>
+      <p class="sample-review-notice">Sample reviews are included for this demo. Reviews you submit are saved only in this browser.</p>
+
+      <div class="reviews-layout">
+        <div class="review-list">
+          <article v-for="review in bookReviews" :key="review.id" class="review-card">
+            <div class="review-card-top">
+              <span class="review-stars" :aria-label="`${review.rating} out of 5 stars`">{{ '★'.repeat(review.rating) }}<span>{{ '★'.repeat(5 - review.rating) }}</span></span>
+              <span v-if="review.sample" class="sample-tag">SAMPLE</span>
+            </div>
+            <h3>{{ review.title }}</h3>
+            <p>{{ review.text }}</p>
+            <div class="review-byline"><strong>{{ review.name }}</strong><span>{{ review.date }}</span></div>
+          </article>
+        </div>
+
+        <form class="review-form" @submit.prevent="submitReview">
+          <p class="eyebrow">YOUR TURN</p>
+          <h3>Leave a little note.</h3>
+          <label class="rating-label">Your rating</label>
+          <div class="rating-picker" role="radiogroup" aria-label="Your rating">
+            <button
+              v-for="rating in 5"
+              :key="rating"
+              type="button"
+              role="radio"
+              :aria-checked="reviewForm.rating === rating"
+              :aria-label="`${rating} star${rating === 1 ? '' : 's'}`"
+              :class="{ chosen: rating <= reviewForm.rating }"
+              @click="reviewForm.rating = rating"
+            >★</button>
+          </div>
+          <label>Your name<input v-model="reviewForm.name" type="text" maxlength="60" required placeholder="How should we sign it?" /></label>
+          <label>Review title<input v-model="reviewForm.title" type="text" maxlength="80" required placeholder="Sum it up in a few words" /></label>
+          <label>Your review<textarea v-model="reviewForm.text" rows="4" maxlength="500" required placeholder="What stayed with you after the last page?" /></label>
+          <p v-if="reviewError" class="review-error" role="alert">{{ reviewError }}</p>
+          <p v-if="reviewSubmitted" class="review-success" role="status">Thanks for sharing your thoughts. Your review has been added.</p>
+          <button class="submit-review-button" type="submit">Post your review <span>→</span></button>
+        </form>
       </div>
     </section>
 

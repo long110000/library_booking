@@ -12,6 +12,10 @@ export const books = [
     coverLabel: 'A tender\nkind of magic',
     isbn: '9780143127796',
     featured: true,
+    reviews: [
+      { id: 'small-1', name: 'Tessa R.', rating: 5, title: 'A book to keep nearby', text: 'Warm, funny, and full of the sort of small moments that make a day feel like your own again.', date: 'Oct 2026' },
+      { id: 'small-2', name: 'Milo G.', rating: 5, title: 'Gentle in the best way', text: 'I kept stopping to reread little lines. It felt like having a thoughtful friend over for tea.', date: 'Sep 2026' },
+    ],
   },
   {
     id: 'wild-garden',
@@ -26,6 +30,10 @@ export const books = [
     coverLabel: 'A FIELD GUIDE TO\nNOTICING',
     isbn: '9781604698570',
     featured: true,
+    reviews: [
+      { id: 'garden-1', name: 'Iris W.', rating: 5, title: 'Now I notice everything', text: 'A lovely mix of practical plant notes and reminders to slow down and look around.', date: 'Oct 2026' },
+      { id: 'garden-2', name: 'Ben F.', rating: 4, title: 'A lovely weekend companion', text: 'Easy to dip into, beautifully thoughtful, and it has me looking at sidewalk weeds differently.', date: 'Aug 2026' },
+    ],
   },
   {
     id: 'blue-hour',
@@ -40,6 +48,10 @@ export const books = [
     coverLabel: 'THE\nBLUE\nHOUR',
     isbn: '9780062963673',
     featured: true,
+    reviews: [
+      { id: 'blue-1', name: 'Nora C.', rating: 5, title: 'One long, lovely evening', text: 'The setting pulled me in right away. I finished it in two sittings and wanted to start again.', date: 'Oct 2026' },
+      { id: 'blue-2', name: 'Eli P.', rating: 4, title: 'Quietly stayed with me', text: 'A gentle, atmospheric story with characters I kept thinking about after the last page.', date: 'Sep 2026' },
+    ],
   },
   {
     id: 'slow-living',
@@ -54,6 +66,10 @@ export const books = [
     coverLabel: 'A SMALL BOOK\nFOR SLOWING DOWN',
     isbn: '9780593235652',
     featured: true,
+    reviews: [
+      { id: 'pace-1', name: 'Rae M.', rating: 5, title: 'A breath of fresh air', text: 'The prompts feel kind rather than demanding. I keep this on my nightstand.', date: 'Oct 2026' },
+      { id: 'pace-2', name: 'Dev S.', rating: 5, title: 'Exactly the reminder I needed', text: 'A thoughtful book to open at random when life starts moving a bit too quickly.', date: 'Jul 2026' },
+    ],
   },
   {
     id: 'good-questions',
@@ -67,6 +83,10 @@ export const books = [
     cover: 'cover-yellow',
     coverLabel: 'ASK A LITTLE\nMORE',
     isbn: '9780593086903',
+    reviews: [
+      { id: 'questions-1', name: 'June L.', rating: 5, title: 'A smart, generous read', text: 'I have already borrowed a few of these questions for dinner conversations.', date: 'Sep 2026' },
+      { id: 'questions-2', name: 'Cal R.', rating: 4, title: 'Made me think differently', text: 'Clear, curious, and never preachy. A good book to read slowly and discuss.', date: 'Aug 2026' },
+    ],
   },
   {
     id: 'blueprint',
@@ -80,6 +100,10 @@ export const books = [
     cover: 'cover-plum',
     coverLabel: 'A HOUSE\nOF MANY\nROOMS',
     isbn: '9780735222359',
+    reviews: [
+      { id: 'blueprint-1', name: 'Mara V.', rating: 5, title: 'A home I didn’t want to leave', text: 'The way each room carries its own memories is beautifully done. The ending got me.', date: 'Oct 2026' },
+      { id: 'blueprint-2', name: 'Owen D.', rating: 4, title: 'Thoughtful and moving', text: 'A lovely family story with a structure that made every chapter feel like opening a door.', date: 'Sep 2026' },
+    ],
   },
   {
     id: 'little-cookbook',
@@ -93,6 +117,10 @@ export const books = [
     cover: 'cover-cream',
     coverLabel: 'A TABLE\nWORTH\nSETTING',
     isbn: '9781984858426',
+    reviews: [
+      { id: 'sunday-1', name: 'Luca B.', rating: 5, title: 'Recipes with room to breathe', text: 'The stories are as lovely as the recipes. Sunday lunch has become my favorite ritual.', date: 'Oct 2026' },
+      { id: 'sunday-2', name: 'Amy J.', rating: 5, title: 'My new favorite cookbook', text: 'Comforting, unfussy food and a wonderful feeling of being welcomed to the table.', date: 'Jul 2026' },
+    ],
   },
   {
     id: 'creative-life',
@@ -106,5 +134,9 @@ export const books = [
     cover: 'cover-green',
     coverLabel: 'MAKE ROOM\nFOR PLAY',
     isbn: '9780593652888',
+    reviews: [
+      { id: 'creative-1', name: 'Parker N.', rating: 5, title: 'A lovely way to get unstuck', text: 'The short prompts made it easy to start without overthinking. I filled a whole sketchbook.', date: 'Sep 2026' },
+      { id: 'creative-2', name: 'Elle T.', rating: 4, title: 'Small sparks of inspiration', text: 'Playful and encouraging. I especially liked the exercises about collecting little details.', date: 'Aug 2026' },
+    ],
   },
 ]

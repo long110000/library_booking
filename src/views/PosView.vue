@@ -44,6 +44,10 @@ const cashIsEnough = computed(() => paymentMethod.value !== 'cash' || Number(cas
 const canCompleteSale = computed(() => !isLoading.value && !checkoutPending.value && saleItems.value.length > 0 && cashIsEnough.value)
 const recentSales = computed(() => registerSales.value.slice(0, 5))
 
+function formatCount(count, singular) {
+  return `${count} ${singular}${count === 1 ? '' : 's'}`
+}
+
 async function loadRegister() {
   isLoading.value = true
   posError.value = ''
@@ -122,7 +126,7 @@ function startNewSale() {
       <section class="pos-catalog" aria-label="Book catalog for point of sale">
         <div class="pos-catalog-heading">
           <div><p class="eyebrow">THE SHELVES</p><h2>Choose books</h2></div>
-          <span>{{ filteredBooks.length }} titles</span>
+          <span>{{ formatCount(filteredBooks.length, 'title') }}</span>
         </div>
         <label class="pos-search">
           <span aria-hidden="true">⌕</span>
@@ -154,7 +158,7 @@ function startNewSale() {
       <aside class="pos-checkout" aria-label="Current sale">
         <div class="pos-checkout-header">
           <div><p class="eyebrow">AT THE COUNTER</p><h2>Current sale</h2></div>
-          <span class="pos-item-count">{{ registerCart.reduce((sum, item) => sum + item.quantity, 0) }} items</span>
+          <span class="pos-item-count">{{ formatCount(registerCart.reduce((sum, item) => sum + item.quantity, 0), 'item') }}</span>
         </div>
 
         <div v-if="saleItems.length" class="pos-line-items">
@@ -214,7 +218,7 @@ function startNewSale() {
       <div class="pos-sales-list">
         <article v-for="sale in recentSales" :key="sale.id" class="pos-sale-row">
           <span class="sale-receipt-icon">▤</span>
-          <div><strong>{{ sale.id }}</strong><span>{{ formatSaleDate(sale.createdAt) }} · {{ sale.items.reduce((sum, item) => sum + item.quantity, 0) }} items</span></div>
+          <div><strong>{{ sale.id }}</strong><span>{{ formatSaleDate(sale.createdAt) }} · {{ formatCount(sale.items.reduce((sum, item) => sum + item.quantity, 0), 'item') }}</span></div>
           <span class="sale-payment">{{ sale.paymentMethod === 'cash' ? 'Cash' : 'Card' }}</span>
           <strong class="sale-total">{{ formatPrice(sale.total) }}</strong>
         </article>

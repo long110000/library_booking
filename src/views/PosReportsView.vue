@@ -120,22 +120,42 @@ function formatChartPeriod(value) {
     <template v-else-if="report">
       <section class="reports-summary" aria-label="Sales totals">
         <article class="report-stat report-stat-featured">
-          <div class="report-stat-label"><span>Total revenue</span><span class="report-stat-index">01</span></div>
+          <div class="report-stat-label">
+            <span>Total revenue</span>
+            <span class="report-stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 17 10 11l4 4 6-8" /><path d="M14 7h6v6" /></svg>
+            </span>
+          </div>
           <strong>{{ formatPrice(report.revenue) }}</strong>
           <small>Before fees and expenses</small>
         </article>
         <article class="report-stat">
-          <div class="report-stat-label"><span>Completed sales</span><span class="report-stat-index">02</span></div>
+          <div class="report-stat-label">
+            <span>Completed sales</span>
+            <span class="report-stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M6 4.5h12v15l-3-1.6-3 1.6-3-1.6-3 1.6z" /><path d="M9 9h6M9 13h4" /></svg>
+            </span>
+          </div>
           <strong>{{ report.sales }}</strong>
           <small>{{ period === 'daily' ? 'Last 30 days' : 'Last 12 months' }}</small>
         </article>
         <article class="report-stat">
-          <div class="report-stat-label"><span>Books sold</span><span class="report-stat-index">03</span></div>
+          <div class="report-stat-label">
+            <span>Books sold</span>
+            <span class="report-stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h13v17H7a2.5 2.5 0 0 1-2.5-2.5z" /><path d="M4.5 5.5v12M8.5 7h7M8.5 10h7" /></svg>
+            </span>
+          </div>
           <strong>{{ report.unitsSold }}</strong>
           <small>Across completed sales</small>
         </article>
         <article class="report-stat">
-          <div class="report-stat-label"><span>Average sale</span><span class="report-stat-index">04</span></div>
+          <div class="report-stat-label">
+            <span>Average sale</span>
+            <span class="report-stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M14.7 8.8c-.5-.6-1.3-.9-2.4-.9-1.3 0-2.2.6-2.2 1.6 0 2.5 4.8 1.1 4.8 4 0 1.1-1 1.9-2.5 1.9-1 0-2-.4-2.6-1.1M12 6.5v11" /></svg>
+            </span>
+          </div>
           <strong>{{ formatPrice(averageSale) }}</strong>
           <small>Revenue per sale</small>
         </article>

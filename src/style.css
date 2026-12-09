@@ -553,12 +553,14 @@ main { flex: 1; }
 .reports-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
 .reports-summary article { min-width: 0; min-height: 112px; display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 14px 16px; border: 1px solid #e9e4dc; border-radius: 3px; background: #fffefa; box-shadow: 0 5px 16px rgba(69,58,43,.035); }
 .report-stat-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #827c70; font-size: 9px; }
-.report-stat-index { color: #b6afa2; font-family: var(--serif); font-size: 11px; }
+.report-stat-icon { width: 25px; height: 25px; display: grid; flex: 0 0 auto; place-items: center; border: 1px solid #e3e9df; border-radius: 50%; background: #f1f4ee; color: #536b54; }
+.report-stat-icon svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
 .reports-summary article > strong { overflow: hidden; color: #4d6048; font-family: var(--serif); font-size: clamp(21px, 2.1vw, 27px); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .reports-summary article > small { color: #a1998d; font-size: 8px; }
 .reports-summary .report-stat-featured { position: relative; overflow: hidden; border-color: #405744; background: linear-gradient(145deg, #536a54, #3e5544); box-shadow: 0 7px 18px rgba(54,75,58,.12); }
 .report-stat-featured::after { position: absolute; right: -24px; bottom: -65px; width: 135px; height: 135px; border: 1px solid rgba(244,239,219,.16); border-radius: 50%; content: ''; pointer-events: none; }
-.report-stat-featured .report-stat-label, .report-stat-featured .report-stat-index { color: #e0e4d7; }
+.report-stat-featured .report-stat-label { color: #e0e4d7; }
+.report-stat-featured .report-stat-icon { border-color: rgba(245,242,228,.22); background: rgba(255,255,255,.1); color: #f1f0df; }
 .reports-summary .report-stat-featured > strong { color: #fffaf0; }
 .reports-summary .report-stat-featured > small { color: #d8ddce; }
 .reports-chart { margin-bottom: 18px; padding: 17px 19px 13px; border: 1px solid #e9e4dc; border-radius: 3px; background: #fffefa; }

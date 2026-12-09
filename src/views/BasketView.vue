@@ -49,17 +49,21 @@ function checkout() {
       <div v-if="basketItems.length" class="basket-layout">
         <section class="basket-list" aria-label="Items in your bag">
           <article v-for="item in basketItems" :key="item.id" class="basket-item">
-            <div class="basket-cover-wrap">
-              <div class="book-cover basket-cover" :class="item.book.cover">
+            <RouterLink
+              class="basket-cover-wrap"
+              :to="{ name: 'book', params: { id: item.book.id } }"
+              :aria-label="`View ${item.book.title} details`"
+            >
+              <div class="book-cover basket-cover" :class="item.book.cover" role="img" :aria-label="`${item.book.title} book cover`">
                 <span class="cover-ornament">✳</span>
                 <span class="cover-title">{{ item.book.coverLabel }}</span>
                 <span class="cover-author">{{ item.book.author }}</span>
                 <span class="cover-publisher">BOOKSTORE EDITIONS</span>
               </div>
-            </div>
+            </RouterLink>
             <div class="basket-item-info">
               <span class="book-meta">{{ item.book.genre }}</span>
-              <h2>{{ item.book.title }}</h2>
+              <h2><RouterLink :to="{ name: 'book', params: { id: item.book.id } }">{{ item.book.title }}</RouterLink></h2>
               <p>by {{ item.book.author }}</p>
               <button class="remove-button" @click="removeFromCart(item.id)">Remove</button>
             </div>

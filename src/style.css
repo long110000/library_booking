@@ -189,26 +189,36 @@ main { flex: 1; }
 .book-facts > div { display: grid; gap: 5px; }
 .book-facts span { color: #a39b8d; font-size: 6px; letter-spacing: .8px; }
 .book-facts strong { color: #625e53; font-size: 7px; font-weight: 500; }
-.related-books { padding-top: 38px; }
-.related-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; margin-bottom: 17px; }
-.related-heading .eyebrow { margin-bottom: 7px; }
-.related-heading h2 { margin: 0; color: #403a34; font-family: var(--serif); font-size: 22px; font-weight: 500; }
-.related-heading h2 em { color: #7d8b6b; font-weight: 500; }
-.related-heading > a { display: flex; align-items: center; gap: 7px; color: #52694f; font-size: 8px; }
-.related-heading > a span { font-size: 13px; }
-.related-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
-.related-card { padding: 10px; border: 1px solid #eae5dd; background: #fffefa; transition: transform .2s, box-shadow .2s; }
-.related-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(53,42,30,.08); }
-.related-cover-stage { height: 145px; display: grid; place-items: center; background: #f2eee7; }
-.related-cover { width: 83px; height: 119px; padding: 9px; }
+.related-books { margin-top: 43px; padding: 30px 28px 27px; border: 1px solid #e7e2d8; background: #f3f1e9; }
+.related-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 19px; }
+.related-kicker { margin: 0 0 7px; color: #85836f; font-size: 7px; font-weight: 700; letter-spacing: 1.3px; }
+.related-kicker span { margin-right: 5px; color: #b18365; font-size: 11px; }
+.related-heading h2 { margin: 0; color: #403a34; font-family: var(--serif); font-size: clamp(22px, 2.5vw, 29px); font-weight: 500; letter-spacing: -.4px; }
+.related-heading h2 em { color: #738267; font-weight: 500; }
+.related-subtitle { margin: 6px 0 0; color: #8d867b; font-size: 8px; }
+.related-all-books { min-height: 36px; display: inline-flex; flex: 0 0 auto; align-items: center; gap: 19px; padding: 0 12px; border: 1px solid #d6d9cd; background: #fbfaf6; color: #52674d; font-size: 8px; font-weight: 600; transition: background .2s, border-color .2s; }
+.related-all-books:hover { border-color: #687e63; background: #fff; }
+.related-all-books span { font-size: 13px; }
+.related-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr)); gap: 13px; }
+.related-card { min-width: 0; min-height: 177px; display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 14px; padding: 9px; border: 1px solid #e7e3da; background: #fffefa; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.related-card:hover { transform: translateY(-3px); border-color: #d3d9cb; box-shadow: 0 9px 22px rgba(53,42,30,.09); }
+.related-cover-stage { min-height: 157px; display: grid; place-items: center; overflow: hidden; background: #f0ede5; }
+.related-cover { width: 78px; height: 116px; padding: 9px; }
 .related-cover .cover-ornament { top: 11px; font-size: 9px; }
 .related-cover .cover-title { font-size: 10px; }
 .related-cover .cover-author { bottom: 22px; font-size: 5px; }
 .related-cover .cover-publisher { bottom: 9px; font-size: 3px; }
-.related-card-info { display: flex; justify-content: space-between; gap: 6px; margin-top: 9px; }
-.related-card-info strong { overflow: hidden; color: #4a443b; font-family: var(--serif); font-size: 10px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.related-card-info > span { flex: 0 0 auto; color: #666152; font-size: 8px; }
-.related-author { display: block; margin-top: 3px; color: #928a7f; font-size: 7px; }
+.related-card-copy { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 3px 4px 3px 0; }
+.related-genre { color: #8b8b76; font-size: 7px; letter-spacing: .2px; }
+.related-genre i { padding: 0 3px; color: #b7ad9e; font-style: normal; }
+.related-genre > span { color: #a17d48; }
+.related-card-copy h3 { margin: 8px 0 3px; color: #49433b; font-family: var(--serif); font-size: 15px; font-weight: 500; line-height: 1.35; }
+.related-author { margin: 0; color: #928a7f; font-size: 8px; }
+.related-note { display: -webkit-box; overflow: hidden; margin: 8px 0; color: #898277; font-size: 7px; line-height: 1.65; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.related-card-bottom { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 7px; border-top: 1px solid #eeeae2; }
+.related-card-bottom strong { color: #514a40; font-size: 9px; }
+.related-card-bottom > span { color: #547052; font-size: 7px; font-weight: 700; transition: transform .2s; }
+.related-card:hover .related-card-bottom > span { transform: translateX(3px); }
 .book-not-found { min-height: 390px; display: grid; justify-items: center; align-content: center; padding: 35px 20px; text-align: center; }
 .book-not-found h1 { margin: 0 0 9px; color: #403a34; font-family: var(--serif); font-size: 30px; font-weight: 500; }
 .book-not-found > p:not(.eyebrow) { margin: 0 0 17px; color: #8f887e; font-size: 9px; }
@@ -432,14 +442,18 @@ main { flex: 1; }
   .review-form { order: -1; }
   .review-card { padding: 12px; }
   .related-books { padding-top: 29px; }
-  .related-heading { align-items: flex-start; }
-  .related-heading h2 { max-width: 230px; font-size: 18px; }
-  .related-grid { gap: 8px; }
-  .related-card { padding: 6px; }
-  .related-cover-stage { height: 120px; }
-  .related-cover { width: 68px; height: 98px; }
-  .related-card-info { flex-direction: column; gap: 3px; }
-  .related-card-info strong { font-size: 9px; }
+  .related-books { margin-top: 30px; padding: 19px 13px 15px; }
+  .related-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .related-heading h2 { max-width: none; font-size: 20px; }
+  .related-all-books { min-height: 32px; justify-content: space-between; align-self: stretch; }
+  .related-grid { grid-template-columns: 1fr; gap: 8px; }
+  .related-card { grid-template-columns: 92px minmax(0, 1fr); min-height: 144px; gap: 10px; padding: 7px; }
+  .related-cover-stage { min-height: 128px; }
+  .related-cover { width: 63px; height: 93px; padding: 7px; }
+  .related-cover .cover-title { font-size: 8px; }
+  .related-card-copy h3 { margin-top: 5px; font-size: 12px; }
+  .related-note { margin: 5px 0; font-size: 7px; }
+  .related-card-bottom { padding-top: 5px; }
   .basket-heading h1 { font-size: 34px; }
   .basket-layout { grid-template-columns: 1fr; gap: 22px; }
   .basket-item { grid-template-columns: 62px minmax(0, 1fr) auto; gap: 10px; }

@@ -148,12 +148,31 @@ function submitReview() {
     </section>
 
     <section v-if="relatedBooks.length" class="related-books">
-      <div class="related-heading"><div><p class="eyebrow">IF THIS ONE FEELS RIGHT</p><h2>More from the <em>{{ book.genre.toLowerCase() }}</em> shelf.</h2></div><RouterLink to="/">All the books <span>→</span></RouterLink></div>
+      <div class="related-heading">
+        <div class="related-heading-copy">
+          <p class="related-kicker"><span>✳</span> KEEP TURNING PAGES</p>
+          <h2>More from the <em>{{ book.genre.toLowerCase() }}</em> shelf</h2>
+          <p class="related-subtitle">A few more stories we think you’ll love.</p>
+        </div>
+        <RouterLink class="related-all-books" to="/">Browse all books <span>↗</span></RouterLink>
+      </div>
       <div class="related-grid">
         <RouterLink v-for="related in relatedBooks" :key="related.id" :to="{ name: 'book', params: { id: related.id } }" class="related-card">
-          <div class="related-cover-stage"><div class="book-cover related-cover" :class="related.cover"><span class="cover-ornament">✳</span><span class="cover-title">{{ related.coverLabel }}</span><span class="cover-author">{{ related.author }}</span><span class="cover-publisher">BOOKSTORE EDITIONS</span></div></div>
-          <div class="related-card-info"><strong>{{ related.title }}</strong><span>{{ formatPrice(related.price) }}</span></div>
-          <span class="related-author">{{ related.author }}</span>
+          <div class="related-cover-stage">
+            <div class="book-cover related-cover" :class="related.cover">
+              <span class="cover-ornament">✳</span>
+              <span class="cover-title">{{ related.coverLabel }}</span>
+              <span class="cover-author">{{ related.author }}</span>
+              <span class="cover-publisher">BOOKSTORE EDITIONS</span>
+            </div>
+          </div>
+          <div class="related-card-copy">
+            <span class="related-genre">{{ related.genre }} <i>·</i> <span>★ {{ related.rating }}</span></span>
+            <h3>{{ related.title }}</h3>
+            <p class="related-author">by {{ related.author }}</p>
+            <p class="related-note">{{ related.note }}</p>
+            <div class="related-card-bottom"><strong>{{ formatPrice(related.price) }}</strong><span>View book ↗</span></div>
+          </div>
         </RouterLink>
       </div>
     </section>
